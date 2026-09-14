@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/reconstruction/service-areas/lakeside-mt",
   title: 'Reconstruction Services in Lakeside, MT | Allied 24/7 Restoration',
   description: 'Expert reconstruction and remodeling services in Lakeside, MT. Certified team handles complete home renovations, structural repairs, and property rebuilds. Available 24/7 for emergency service!',
   openGraph: {
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
     title: 'Allied Restoration – Reconstruction in Lakeside, MT',
     description: 'Certified reconstruction contractor for Lakeside, MT. Fast inspections and expert structural restoration for homes and businesses.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

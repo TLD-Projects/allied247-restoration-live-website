@@ -8,8 +8,10 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/mold-remediation",
   title: 'Professional Mold Remediation Services in Kalispell, MT | Allied 24/7 Restoration',
   description: 'Professional mold remediation services protect your health and property. Certified mold testing, safe removal, and prevention for homes and businesses in Kalispell and surrounding areas.',
   openGraph: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Mold Remediation Services | Safe Mold Removal & Prevention',
     description: 'Expert mold inspection, testing, and safe removal with prevention solutions.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

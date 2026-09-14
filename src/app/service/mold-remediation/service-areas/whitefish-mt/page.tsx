@@ -13,9 +13,11 @@ import ServiceAreaBulletsSection from "@/sections/ServiceAreaBulletsSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/mold-remediation/service-areas/whitefish-mt",
   title: 'Expert Mold Remediation Services in Whitefish, MT | Allied 24/7 Restoration',
   description: 'Fast, reliable mold remediation in Whitefish, MT. Certified specialists safely remove mold and restore your home or business. Available 24/7—call now for expert service!',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & in Whitefish, MT',
     description: 'Affordable garbage and in Whitefish, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/fire-restoration/service-areas/lakeside-mt",
   title: 'Trusted & Experienced #1 Fire Damage Restoration Services Contractor Lakeside MT',
   description: 'Allied 24/7 Restoration delivers immediate fire damage restoration for homes and businesses in Lakeside, MT. Call now for expert services!',
   twitter: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & Junk Clean Outs in Glendale AZ | Junks Butlers',
     description: 'Affordable garbage and junk clean outs in Glendale AZ. Same-day junk removal, demolition contractor services, and residential or commercial trash clean outs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

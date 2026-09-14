@@ -13,9 +13,11 @@ import ServiceAreaBulletsSection from "@/sections/ServiceAreaBulletsSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/water-restoration/service-areas/lakeside-mt",
   title: 'Certified Water Damage Restoration Services Contractor Lakeside MT',
   description: 'Allied 24/7 Restoration delivers immediate water extraction, drying, and complete restoration for homes and businesses in Lakeside, MT. Call now for expert services!',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & in Bigfork, MT',
     description: 'Affordable garbage and in Bigfork, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

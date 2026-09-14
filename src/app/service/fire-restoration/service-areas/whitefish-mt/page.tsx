@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/fire-restoration/service-areas/whitefish-mt",
   title: 'Get Our Expert Fire Damage Services In Whitefish, MT | Allied 24/7 Restoration',
   description: 'We provide expert fire damage restoration services in Whitefish, MT. Our trusted specialists quickly repair, and full property restoration to prevent further damage—fast, reliable, and available 24/7.',
   twitter: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & Junk Clean Outs in Glendale AZ | Junks Butlers',
     description: 'Affordable garbage and junk clean outs in Glendale AZ. Same-day junk removal, demolition contractor services, and residential or commercial trash clean outs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

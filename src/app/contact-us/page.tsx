@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { createPageMetadata } from "@/lib/seo";
 import BusinessOverviewSection from '@/sections/BusinessOverviewSection';
 import Navbar from '@/components/Navbar';
 import FooterSection from '@/sections/FooterSection';
@@ -6,10 +7,12 @@ import { fetchLandingPageForSSG } from '@/lib/database';
 import { LandingPageData } from '@/types/template';
 import { notFound } from 'next/navigation';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/contact-us",
   title: 'Contact Allied Restoration | 24/7 Emergency Restoration Services',
   description: 'Need emergency restoration services? Contact Allied Restoration for 24/7 water damage restoration, fire damage repair, and mold remediation in your area. Quick response, professional service.',
-};
+
+})
 
 // Mock data - in a real app, this would come from your database or CMS
 const mockBusinessData = {

@@ -8,11 +8,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service",
   title: 'Get Now Experienced Damage Restoration Services Contractor in Kalispell, MT | Allied 24/7 Restoration',
   description: 'Allied 24/7 Restoration of Kalispell is your trusted partner when it comes to water & fire damage restoration, specialty cleaning, construction, mold mitigation, We offer 24-hour emergency service for restoration in homes and businesses.',
-};
+
+})
 
 export const revalidate = 60;
 

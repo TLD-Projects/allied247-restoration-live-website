@@ -8,8 +8,10 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/water-restoration",
   title: 'Kalispell Trusted #1 Water Damage Restoration Service Contractor | Call Now',
   description: 'Trusted water restoration professionals serving Kalispell & surrounding areas. Advanced Restoration is here for you 24/7, ready to handle all your emergency water backup needs.',
   openGraph: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Water Damage Restoration Services | 24/7 Emergency Water Removal',
     description: 'Expert water damage restoration and emergency water removal services for homes and businesses. Fast flood cleanup.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

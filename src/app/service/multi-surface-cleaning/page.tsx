@@ -8,8 +8,10 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/multi-surface-cleaning",
   title: 'Multi Surface Cleaning Services in Kalispell, MT | Allied 24/7 Restoration',
   description: 'Allied 24/7 Restoration provides experts multi-surface cleaning services to thoroughly clean, sanitize, and restore your home or business surfaces in Kalispell, MT.',
   openGraph: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Multi-Surface Cleaning Services | Professional Residential & Commercial',
     description: 'Expert multi-surface cleaning services for homes and businesses. Professional carpet, tile, hardwood cleaning.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

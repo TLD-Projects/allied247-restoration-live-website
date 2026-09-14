@@ -1,6 +1,7 @@
 import { getBlogPostBySlug, getPublishedBlogPosts, getRecentBlogPosts } from '@/lib/blog'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
+import { createPageMetadata } from '@/lib/seo'
 import Link from 'next/link'
 import FooterSection from '@/sections/FooterSection'
 import BusinessOverviewSection from '@/sections/BusinessOverviewSection'
@@ -23,28 +24,24 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     const post = await getBlogPostBySlug(slug)
 
     if (!post) {
-        return {
+        return createPageMetadata({
+            path: `/blog/${slug}`,
             title: 'Post Not Found',
-        }
+            description: 'The requested blog post could not be found.',
+            noIndex: true,
+        })
     }
 
-    return {
+    return createPageMetadata({
+        path: `/blog/${post.slug}`,
         title: post.meta_title || post.title,
         description: post.meta_description || post.excerpt,
-        openGraph: {
-            title: post.meta_title || post.title,
-            description: post.meta_description || post.excerpt,
-            images: post.featured_image_url ? [post.featured_image_url] : [],
-            type: 'article',
-            publishedTime: post.published_at || undefined,
-        },
-        twitter: {
-            card: 'summary_large_image',
-            title: post.meta_title || post.title,
-            description: post.meta_description || post.excerpt,
-            images: post.featured_image_url ? [post.featured_image_url] : [],
-        },
-    }
+        keywords: post.tags,
+        images: post.featured_image_url ? [post.featured_image_url] : undefined,
+        type: 'article',
+        publishedTime: post.published_at || undefined,
+        authors: post.author_name ? [{ name: post.author_name }] : undefined,
+    })
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {

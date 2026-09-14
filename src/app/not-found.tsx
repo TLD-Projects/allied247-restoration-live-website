@@ -1,4 +1,13 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata({
+  path: '/',
+  title: 'Page Not Found | Allied 24/7 Restoration',
+  description: 'The page you are looking for does not exist or has been moved.',
+  noIndex: true,
+});
 
 export default function NotFound() {
   return (

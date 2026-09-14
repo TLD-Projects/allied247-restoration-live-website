@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/radon-mitigation/service-areas/columbia-falls-mt",
   title: 'Radon Mitigation Services in Columbia Falls, MT | Allied 24/7 Restoration',
   description: 'Expert radon mitigation and testing services in Columbia Falls, MT. Certified specialists provide radon reduction systems to protect your home\'s air quality. Available 24/7—call now for expert service!',
   openGraph: {
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & Junk Clean Outs in Glendale AZ | Junks Butlers',
     description: 'Affordable garbage and junk clean outs in Glendale AZ. Same-day junk removal, demolition contractor services, and residential or commercial trash clean outs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

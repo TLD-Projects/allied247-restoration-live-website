@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/reconstruction/service-areas/bigfork-mt",
   title: 'Professional Home Reconstruction Services Contractor Bigfork MT',
   description: 'Allied 24/7 Restoration delivers expert home reconstruction and remodeling in Bigfork, MT. Our certified team handles complete renovations from foundation to finish. Call now for trusted, high-quality service!',
   openGraph: {
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
     title: 'Allied Restoration – Reconstruction in Bigfork, MT',
     description: 'Certified reconstruction contractor for Bigfork, MT. Fast inspections and expert structural restoration for homes and businesses.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

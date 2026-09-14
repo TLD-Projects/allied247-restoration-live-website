@@ -13,9 +13,11 @@ import ServiceAreaBulletsSection from "@/sections/ServiceAreaBulletsSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/damage-restoration/service-areas/bigfork-mt",
   title: 'Certified & Trusted Damage Restoration in Bigfork, MT | Allied 24/7 Restoration',
   description: 'Allied 24/7 Restoration provides immediate, reliable water, fire, storm & mold damage restoration in Bigfork, MT. Call now for trusted, certified experts available 24/7!',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & in Bigfork, MT',
     description: 'Affordable garbage and in Bigfork, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

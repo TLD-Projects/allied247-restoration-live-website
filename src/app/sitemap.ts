@@ -1,8 +1,9 @@
 import { MetadataRoute } from "next";
 import { getPublishedBlogPosts } from "@/lib/blog";
+import { SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const baseUrl = "https://www.allied247-restoration.com";
+    const baseUrl = SITE_URL;
 
     // Static routes
     const staticRoutes = [

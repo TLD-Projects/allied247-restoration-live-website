@@ -8,6 +8,7 @@ import CompanyDetails from "@/sections/CompanyDetails";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 import Image from "next/image";
 
 // Enable ISR with 60-second revalidation
@@ -48,45 +49,20 @@ export async function generateMetadata(): Promise<Metadata> {
   const resolvedDescription = 'Learn about Allied 24/7 Restoration - your trusted partner for water damage, fire damage, mold remediation, and reconstruction services in Kalispell, MT and surrounding areas.';
 
   return {
-    title: resolvedTitle,
-    description: resolvedDescription,
-    keywords: seoData?.keywords?.join(', ') || undefined,
-    authors: [{ name: businessName }],
-    creator: businessName,
-    publisher: businessName,
-    robots: seoData.isIndex ? 'index,follow' : 'noindex,nofollow',
-
-    // Open Graph
-    openGraph: {
+    ...createPageMetadata({
+      path: "/about",
       title: resolvedTitle,
       description: resolvedDescription,
-      url: `${seoData.canonicalUrl}/about`,
-      siteName: businessName,
-      images: ogImage ? [{
-        url: ogImage,
-        alt: `${businessName} - ${resolvedTitle}`,
-      }] : [],
-      locale: 'en_US',
-      type: 'website',
-    },
-
-    // Twitter
-    twitter: {
-      card: 'summary_large_image',
-      title: resolvedTitle,
-      description: resolvedDescription,
-      images: ogImage ? [ogImage] : [],
-    },
-
-    // Additional metadata
-    alternates: {
-      canonical: `${seoData.canonicalUrl}/about`,
-    },
-
-    // Verification and other meta tags
+      keywords: seoData?.keywords,
+      noIndex: seoData?.isIndex === false,
+      images: ogImage ? [ogImage] : undefined,
+      authors: [{ name: businessName }],
+      creator: businessName,
+      publisher: businessName,
+    }),
     other: {
-      'theme-color': landingPageData.themeData?.primaryColor,
-      'focused-keywords': seoData.focusedKeywords?.join(', ') || '',
+      "theme-color": landingPageData.themeData?.primaryColor,
+      "focused-keywords": seoData.focusedKeywords?.join(", ") || "",
     },
   };
 }

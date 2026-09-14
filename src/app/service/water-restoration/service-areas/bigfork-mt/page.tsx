@@ -13,9 +13,11 @@ import ServiceAreaBulletsSection from "@/sections/ServiceAreaBulletsSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/water-restoration/service-areas/bigfork-mt",
   title: 'Certified & Professional #1 Water Restoration Services In Bigfork, MT',
   description: 'Our certified team provides professional and affordable 24/7 emergency services to restore your property quickly. Trust the local experts. We are ready to handle all your emergency water backup needs in Bigfork.',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & in Bigfork, MT',
     description: 'Affordable garbage and in Bigfork, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

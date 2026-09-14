@@ -13,9 +13,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/mold-remediation/service-areas/columbia-falls-mt",
   title: '24/7 Mold Remediation Experts in Columbia Falls, MT | Call Now',
   description: "Don't let mold spread! Allied 24/7 Restoration offers immediate, professional mold inspection and remediation in Columbia Falls, MT. Certified experts ready 24/7 — call now for trusted service!",
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & Junk Clean Outs in Columbia Falls, MT',
     description: 'Affordable garbage and junk clean outs in Columbia Falls, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean outs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

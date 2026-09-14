@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/radon-mitigation/service-areas/whitefish-mt",
   title: 'Radon Mitigation Services in Whitefish, MT | Allied 24/7 Restoration',
   description: 'Professional radon mitigation and testing services in Whitefish, MT. Certified specialists provide radon reduction systems to protect your home\'s air quality. Available 24/7—call now for expert service!',
   openGraph: {
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
     title: 'Radon Mitigation Services in Whitefish, MT | Allied 24/7 Restoration',
     description: 'Professional radon mitigation and testing services in Whitefish, MT. Certified specialists provide radon reduction systems to protect your home\'s air quality. Available 24/7—call now for expert service!',
   },
-};
+
+})
 
 export const revalidate = 60;
 

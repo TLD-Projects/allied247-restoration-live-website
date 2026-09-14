@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import LazyChat from "@/components/chat/LazyChat";
+import { createPageMetadata, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
-const fallbackMetadata: Metadata = {
-  title: "Get Now Experienced Damage Restoration Services Contractor in Kalispell, MT | Allied 24/7 Restoration",
-  description: "Allied 24/7 Restoration of Kalispell is your trusted partner when it comes to water & fire damage restoration, specialty cleaning, construction, mold mitigation, We offer 24-hour emergency service for restoration in homes and businesses.",
+export const metadata: Metadata = {
+  ...createPageMetadata({
+    path: "/",
+    title: "Get Now Experienced Damage Restoration Services Contractor in Kalispell, MT | Allied 24/7 Restoration",
+    description:
+      "Allied 24/7 Restoration of Kalispell is your trusted partner when it comes to water & fire damage restoration, specialty cleaning, construction, mold mitigation, We offer 24-hour emergency service for restoration in homes and businesses.",
+  }),
+  applicationName: SITE_NAME,
   icons: {
-    icon: '/Favicon.svg',
+    icon: "/Favicon.svg",
   },
   other: {
-    'google-site-verification': 'JTyoB2mSgCwOR5PjuQJqYHmHnUlYad5V3YUDJTkCAEQ',
+    "google-site-verification": "JTyoB2mSgCwOR5PjuQJqYHmHnUlYad5V3YUDJTkCAEQ",
   },
 };
-
-export const metadata: Metadata = fallbackMetadata;
 
 export default function RootLayout({
   children,

@@ -8,6 +8,7 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData, Image } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -34,10 +35,12 @@ async function getLandingPageData(): Promise<LandingPageData> {
   return landingPageData;
 }
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/serving-areas",
   title: "Areas We Serve for Water & Fire Restoration in Montana | Allied 24/7 Restoration",
   description: "Allied 24/7 Restoration proudly serves Kalispell, Whitefish, Bigfork, Lakeside, Columbia Falls & nearby Montana areas with expert water, fire, mold & damage restoration services.",
-};
+
+})
 
 export default async function ServingAreasPage() {
   const landingPageData = await getLandingPageData();

@@ -8,8 +8,10 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/radon-mitigation",
   title: 'Kalispell Radon Mitigation Experts | 24/7 Professional Service',
   description: 'Our professional radon mitigation services help detect, reduce, and fully eliminate harmful radon gas from your home or business in Kalispell, MT. Allied 24/7 Restoration protects your property and keeps your family safe. Call now for expert services!',
   openGraph: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Radon Testing & Mitigation Services | Professional Radon Removal',
     description: 'Expert radon testing and mitigation services for homes and businesses. Certified radon removal and testing.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/fire-restoration/service-areas/kalispell-mt",
   title: 'Fire Damage Restoration in Kalispell, MT | Allied 24/7 Restoration',
   description: 'Allied Restoration provides professional, affordable fire and smoke damage restoration in Kalispell, MT. Our certified inspectors offer same-day soot removal and trusted cleanup for local residential and commercial properties.',
   openGraph: {
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & Junk Clean Outs in Glendale AZ | Junks Butlers',
     description: 'Affordable garbage and junk clean outs in Glendale AZ. Same-day junk removal, demolition contractor services, and residential or commercial trash clean outs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

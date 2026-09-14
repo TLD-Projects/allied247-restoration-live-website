@@ -8,8 +8,10 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/reconstruction",
   title: 'Hire Now Our Expert Reconstruction Contractor For Your Homes & Offices | Allied 24/7 Restoration',
   description: 'Allied 24/7 Restoration provides professional reconstruction services to rebuild and restore your property after fire, water, storm, or other disaster damage in Kalispell, MT. Trusted, fast, and available 24/7.',
   openGraph: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Property Reconstruction Services | Professional Building Restoration',
     description: 'Expert property reconstruction and building restoration services for homes and businesses. Complete structural repairs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

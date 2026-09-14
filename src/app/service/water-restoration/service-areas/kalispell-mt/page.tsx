@@ -13,9 +13,11 @@ import ServiceAreaBulletsSection from "@/sections/ServiceAreaBulletsSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/water-restoration/service-areas/kalispell-mt",
   title: 'Water Damage Restoration Services Contractor Kalispell MT',
   description: 'Professional and certified specialists provide fast, affordable, and trusted water restoration for residential and commercial properties. Get expert inspection and restoration today—available 24/7 to protect your home or business.',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & in Bigfork, MT',
     description: 'Affordable garbage and in Bigfork, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

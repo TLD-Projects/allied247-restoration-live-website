@@ -13,9 +13,11 @@ import ServiceAreaBulletsSection from "@/sections/ServiceAreaBulletsSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/damage-restoration/service-areas/columbia-falls-mt",
   title: 'Damage Restoration Services Contractor Columbia Falls MT | Allied 24/7 Restoration',
   description: 'Fast, reliable damage restoration in Columbia Falls, MT. Certified specialists handle water, fire, storm, and mold damage to fully restore your home or business. Available 24/7 — call now for expert service!',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & in Bigfork, MT',
     description: 'Affordable garbage and in Bigfork, MT. Same-day junk removal, demolition contractor services, and residential or commercial trash clean.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

@@ -8,8 +8,10 @@ import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/fire-restoration",
   title: 'Get Now Our Fire & Smoke Damage Restoration Services in Kalispell & Surroundings',
   description: 'Our professional fire damage restoration services help you recover quickly from devastating fire damage. We provide comprehensive fire cleanup, soot removal, and complete property restoration for homes and businesses.',
   openGraph: {
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
     title: 'Fire & Smoke Damage Restoration Services | Professional Recovery',
     description: 'Expert fire damage restoration and smoke cleanup services for homes and businesses. Fast response to fire emergencies.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

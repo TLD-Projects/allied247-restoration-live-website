@@ -12,9 +12,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/reconstruction/service-areas/kalispell-mt",
   title: 'Reconstruction Services in Kalispell, MT | Allied 24/7 Restoration',
   description: 'Allied 24/7 Restoration provides expert reconstruction and remodeling in Kalispell, MT. Certified team handles complete renovations, structural repairs, and property rebuilds. Call now for trusted service!',
   openGraph: {
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
     title: 'Allied Restoration – Reconstruction in Kalispell, MT',
     description: 'Certified reconstruction contractor for Kalispell, MT. Fast inspections and expert structural restoration for homes and businesses.',
   },
-};
+
+})
 
 export const revalidate = 60;
 

@@ -13,9 +13,11 @@ import FAQSection from "@/sections/FAQSection";
 import { fetchLandingPageForSSG } from "@/lib/database";
 import { LandingPageData } from "@/types/template";
 import { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
 // Page metadata
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
+  path: "/service/mold-remediation/service-areas/lakeside-mt",
   title: 'Fast Mold Removal & Remediation in Lakeside, MT | Call Now For Expert Services',
   description: 'Fast, reliable mold remediation in Lakeside, MT. Certified specialists provide professional mold inspection, safe removal, and full property restoration. Available 24/7!',
   openGraph: {
@@ -28,7 +30,8 @@ export const metadata: Metadata = {
     title: 'Schedule Affordable Garbage & Junk Clean Outs in ',
     description: 'Affordable garbage and junk clean outs in Glendale AZ. Same-day junk removal, demolition contractor services, and residential or commercial trash clean outs.',
   },
-};
+
+})
 
 export const revalidate = 60;
 
