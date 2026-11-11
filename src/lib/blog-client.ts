@@ -1,5 +1,18 @@
 import { createPublicClient } from '@/lib/supabase/public-client'
+import { createClient } from '@/lib/supabase/client'
 import { BlogPost, BlogCategory } from '@/types/blog'
+
+function publicVisibilityFilter() {
+    return `published_at.is.null,published_at.lte."${new Date().toISOString()}"`
+}
+
+function categoryWriteError(error: { code?: string; message: string }) {
+    if (error.code === '23505') return 'A category with this name already exists.'
+    if (error.code === '42501' || /row-level security/i.test(error.message)) {
+        return 'You must be signed in as an admin to change categories.'
+    }
+    return error.message
+}
 
 /**
  * Fetch all published blog posts (client-side)
@@ -11,6 +24,7 @@ export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
         .from('blog_posts')
         .select('*')
         .eq('published', true)
+        .or(publicVisibilityFilter())
         .order('published_at', { ascending: false })
 
     if (error) {
@@ -31,6 +45,7 @@ export async function getRecentBlogPosts(limit: number = 3): Promise<BlogPost[]>
         .from('blog_posts')
         .select('id, title, slug, excerpt, featured_image_url, published_at, read_time')
         .eq('published', true)
+        .or(publicVisibilityFilter())
         .order('published_at', { ascending: false })
         .limit(limit)
 
@@ -95,7 +110,7 @@ export async function getPostCategoriesClient(postId: string): Promise<BlogCateg
  * Create a new blog category (client-side)
  */
 export async function createCategoryClient(name: string, description?: string): Promise<BlogCategory | null> {
-    const supabase = createPublicClient()
+    const supabase = createClient()
 
     // Generate slug from name
     const slug = name.toLowerCase()
@@ -116,7 +131,7 @@ export async function createCategoryClient(name: string, description?: string): 
 
     if (error) {
         console.error('Error creating category:', error)
-        return null
+        throw new Error(categoryWriteError(error))
     }
 
     return data as BlogCategory
@@ -126,7 +141,7 @@ export async function createCategoryClient(name: string, description?: string): 
  * Update a blog category (client-side)
  */
 export async function updateCategoryClient(id: string, name: string, description?: string): Promise<BlogCategory | null> {
-    const supabase = createPublicClient()
+    const supabase = createClient()
 
     // Generate slug from name
     const slug = name.toLowerCase()
@@ -142,7 +157,7 @@ export async function updateCategoryClient(id: string, name: string, description
 
     if (error) {
         console.error('Error updating category:', error)
-        return null
+        throw new Error(categoryWriteError(error))
     }
 
     return data as BlogCategory
@@ -152,7 +167,7 @@ export async function updateCategoryClient(id: string, name: string, description
  * Delete a blog category (client-side)
  */
 export async function deleteCategoryClient(id: string): Promise<boolean> {
-    const supabase = createPublicClient()
+    const supabase = createClient()
 
     // First, remove all associations with this category
     await supabase
@@ -178,7 +193,7 @@ export async function deleteCategoryClient(id: string): Promise<boolean> {
  * Set categories for a blog post (client-side)
  */
 export async function setPostCategoriesClient(postId: string, categoryIds: string[]): Promise<boolean> {
-    const supabase = createPublicClient()
+    const supabase = createClient()
 
     // Remove existing categories
     await supabase

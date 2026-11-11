@@ -1,6 +1,10 @@
 import { createClient, createPublicClient } from '@/lib/supabase/server'
 import { BlogPost, CreateBlogPostInput, UpdateBlogPostInput, BlogCategory, BlogPostCategory } from '@/types/blog'
 
+function publicVisibilityFilter() {
+    return `published_at.is.null,published_at.lte."${new Date().toISOString()}"`
+}
+
 /**
  * Fetch all published blog posts
  */
@@ -11,6 +15,7 @@ export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
         .from('blog_posts')
         .select('*')
         .eq('published', true)
+        .or(publicVisibilityFilter())
         .order('published_at', { ascending: false })
 
     if (error) {
@@ -38,6 +43,7 @@ export async function getPublishedBlogPostsPaginated(page: number = 1, limit: nu
         .from('blog_posts')
         .select('*', { count: 'exact', head: true })
         .eq('published', true)
+        .or(publicVisibilityFilter())
 
     if (countError) {
         console.error('Error counting blog posts:', countError)
@@ -54,6 +60,7 @@ export async function getPublishedBlogPostsPaginated(page: number = 1, limit: nu
         .from('blog_posts')
         .select('*')
         .eq('published', true)
+        .or(publicVisibilityFilter())
         .order('published_at', { ascending: false })
         .range(offset, offset + limit - 1)
 
@@ -88,6 +95,7 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
         .select('*')
         .eq('slug', slug)
         .eq('published', true)
+        .or(publicVisibilityFilter())
         .single()
 
     if (error) {
@@ -140,7 +148,7 @@ export async function createBlogPost(input: CreateBlogPostInput): Promise<BlogPo
         author_id: user.id,
         author_name: user.email?.split('@')[0] || 'Admin',
         read_time: readTime,
-        published_at: input.published ? new Date().toISOString() : undefined,
+        published_at: input.published ? input.published_at || new Date().toISOString() : null,
     }
 
     const { data, error } = await supabase
@@ -165,8 +173,9 @@ export async function updateBlogPost(input: UpdateBlogPostInput): Promise<BlogPo
 
     const { id, ...updates } = input
 
-    // If publishing for the first time, set published_at
-    if (updates.published && !updates.published_at) {
+    if (updates.published === false) {
+        updates.published_at = null
+    } else if (updates.published && !updates.published_at) {
         updates.published_at = new Date().toISOString()
     }
 
@@ -220,6 +229,7 @@ export async function getRecentBlogPosts(limit: number = 3): Promise<BlogPost[]>
         .from('blog_posts')
         .select('id, title, slug, excerpt, featured_image_url, published_at, read_time')
         .eq('published', true)
+        .or(publicVisibilityFilter())
         .order('published_at', { ascending: false })
         .limit(limit)
 
@@ -396,6 +406,69 @@ export async function setPostCategories(postId: string, categoryIds: string[]): 
 }
 
 /**
+ * Published posts in one category, newest first.
+ */
+export async function getPublishedPostsByCategoryPaginated(
+    categorySlug: string,
+    page: number = 1,
+    limit: number = 6,
+): Promise<{
+    posts: BlogPost[]
+    totalPages: number
+    currentPage: number
+    totalPosts: number
+}> {
+    const empty = { posts: [], totalPages: 0, currentPage: page, totalPosts: 0 }
+    const supabase = await createPublicClient()
+
+    const { data: category, error: categoryError } = await supabase
+        .from('blog_categories')
+        .select('id')
+        .eq('slug', categorySlug)
+        .maybeSingle()
+
+    if (categoryError || !category) {
+        if (categoryError) console.error('Error fetching category:', categoryError)
+        return empty
+    }
+
+    const { data: links, error: linkError } = await supabase
+        .from('blog_post_categories')
+        .select('blog_post_id')
+        .eq('category_id', category.id)
+
+    if (linkError || !links?.length) {
+        if (linkError) console.error('Error fetching category posts:', linkError)
+        return empty
+    }
+
+    const ids = links.map((link) => link.blog_post_id)
+    const offset = (page - 1) * limit
+
+    const { data, error, count } = await supabase
+        .from('blog_posts')
+        .select('id, title, slug, excerpt, featured_image_url, published_at, read_time, tags', { count: 'exact' })
+        .eq('published', true)
+        .or(publicVisibilityFilter())
+        .in('id', ids)
+        .order('published_at', { ascending: false })
+        .range(offset, offset + limit - 1)
+
+    if (error) {
+        console.error('Error fetching category posts:', error)
+        return empty
+    }
+
+    const totalPosts = count || 0
+    return {
+        posts: (data as unknown as BlogPost[]) || [],
+        totalPages: Math.ceil(totalPosts / limit),
+        currentPage: page,
+        totalPosts,
+    }
+}
+
+/**
  * Get blog posts by category
  */
 export async function getPostsByCategory(categorySlug: string): Promise<BlogPost[]> {
@@ -425,6 +498,7 @@ export async function getPostsByCategory(categorySlug: string): Promise<BlogPost
         `)
         .eq('blog_categories.slug', categorySlug)
         .eq('blog_posts.published', true)
+        .or(publicVisibilityFilter(), { referencedTable: 'blog_posts' })
 
     if (error) {
         console.error('Error fetching posts by category:', error)

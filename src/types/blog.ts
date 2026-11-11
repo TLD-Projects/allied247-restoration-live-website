@@ -8,7 +8,7 @@ export interface BlogPost {
     author_id: string
     author_name?: string
     published: boolean
-    published_at?: string
+    published_at?: string | null
     created_at: string
     updated_at: string
     meta_title?: string
@@ -37,6 +37,7 @@ export interface CreateBlogPostInput {
     content: string
     featured_image_url?: string
     published: boolean
+    published_at?: string | null
     meta_title?: string
     meta_description?: string
     tags?: string[]
@@ -44,6 +45,17 @@ export interface CreateBlogPostInput {
 
 export interface UpdateBlogPostInput extends Partial<CreateBlogPostInput> {
     id: string
-    published_at?: string
+    published_at?: string | null
     read_time?: number
+}
+
+export type BlogPostVisibility = 'draft' | 'scheduled' | 'published'
+
+export function blogPostVisibility(post: {
+    published: boolean
+    published_at?: string | null
+}): BlogPostVisibility {
+    if (!post.published) return 'draft'
+    if (post.published_at && new Date(post.published_at).getTime() > Date.now()) return 'scheduled'
+    return 'published'
 }

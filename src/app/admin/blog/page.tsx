@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getAllBlogPosts } from '@/lib/blog'
+import { blogPostVisibility } from '@/types/blog'
 import BlogManagementClient from './BlogManagementClient'
 import { fetchLandingPageForSSG } from '@/lib/database'
 
@@ -14,6 +15,9 @@ export default async function AdminBlogPage() {
     }
 
     const blogPosts = await getAllBlogPosts()
+    const publishedCount = blogPosts.filter((post) => blogPostVisibility(post) === 'published').length
+    const scheduledCount = blogPosts.filter((post) => blogPostVisibility(post) === 'scheduled').length
+    const draftCount = blogPosts.filter((post) => blogPostVisibility(post) === 'draft').length
 
     // Fetch landing page data for navbar and footer
     const templateId = process.env.NEXT_PUBLIC_TEMPLATE_ID
@@ -28,7 +32,7 @@ export default async function AdminBlogPage() {
             {/* Dashboard Header */}
             <header className="bg-white border-b border-gray-200">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center space-x-4">
                             {/* Dashboard Icon */}
                             <div 
@@ -65,7 +69,7 @@ export default async function AdminBlogPage() {
                         </div>
                         
                         {/* Quick Stats */}
-                        <div className="flex items-center space-x-6">
+                        <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2">
                             <div className="text-right">
                                 <p className="text-sm text-gray-500">Total Posts</p>
                                 <p 
@@ -78,13 +82,19 @@ export default async function AdminBlogPage() {
                             <div className="text-right">
                                 <p className="text-sm text-gray-500">Published</p>
                                 <p className="text-2xl font-bold text-green-600">
-                                    {blogPosts.filter(post => post.published).length}
+                                    {publishedCount}
+                                </p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-sm text-gray-500">Scheduled</p>
+                                <p className="text-2xl font-bold text-blue-600">
+                                    {scheduledCount}
                                 </p>
                             </div>
                             <div className="text-right">
                                 <p className="text-sm text-gray-500">Drafts</p>
                                 <p className="text-2xl font-bold text-yellow-600">
-                                    {blogPosts.filter(post => !post.published).length}
+                                    {draftCount}
                                 </p>
                             </div>
                         </div>

@@ -48,24 +48,32 @@ export default function CategoryManager({ onCategoryChange }: CategoryManagerPro
     const handleCreateCategory = async () => {
         if (!newCategoryName.trim()) return
 
-        const result = await createCategoryClient(newCategoryName.trim(), newCategoryDescription.trim() || undefined)
-        if (result) {
+        try {
+            const result = await createCategoryClient(newCategoryName.trim(), newCategoryDescription.trim() || undefined)
+            if (!result) return
             setNewCategoryName('')
             setNewCategoryDescription('')
             setIsCreating(false)
+            setError(null)
             fetchCategories()
             onCategoryChange?.()
+        } catch (createError) {
+            setError(createError instanceof Error ? createError.message : 'Could not create that category.')
         }
     }
 
     const handleUpdateCategory = async () => {
         if (!editingCategory || !editingCategory.name.trim()) return
 
-        const result = await updateCategoryClient(editingCategory.id, editingCategory.name.trim(), editingCategory.description?.trim())
-        if (result) {
+        try {
+            const result = await updateCategoryClient(editingCategory.id, editingCategory.name.trim(), editingCategory.description?.trim())
+            if (!result) return
             setEditingCategory(null)
+            setError(null)
             fetchCategories()
             onCategoryChange?.()
+        } catch (updateError) {
+            setError(updateError instanceof Error ? updateError.message : 'Could not update that category.')
         }
     }
 
@@ -144,6 +152,7 @@ export default function CategoryManager({ onCategoryChange }: CategoryManagerPro
                         />
                         <div className="flex gap-2">
                             <button
+                                type="button"
                                 onClick={handleCreateCategory}
                                 disabled={!newCategoryName.trim()}
                                 className="flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

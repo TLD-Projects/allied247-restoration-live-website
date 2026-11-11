@@ -33,16 +33,25 @@ interface LandingPageData {
     businessData?: BusinessData
 }
 
+interface BlogCategoryLink {
+    name: string
+    slug: string
+}
+
 interface BlogPageClientProps {
     initialPosts: BlogPost[]
     initialTotalPages: number
     landingPageData: LandingPageData | null
+    categories: BlogCategoryLink[]
+    activeCategory: string | null
 }
 
 export default function BlogPageClient({ 
     initialPosts, 
     initialTotalPages,
-    landingPageData 
+    landingPageData,
+    categories,
+    activeCategory,
 }: BlogPageClientProps) {
     const [posts, setPosts] = useState(initialPosts)
     const [loadingMore, setLoadingMore] = useState(false)
@@ -57,7 +66,8 @@ export default function BlogPageClient({
             setLoadingMore(true)
             const nextPage = currentPage + 1
             
-            const response = await fetch(`/api/blog/posts?page=${nextPage}&limit=${postsPerPage}`)
+            const categoryQuery = activeCategory ? `&category=${encodeURIComponent(activeCategory)}` : ''
+            const response = await fetch(`/api/blog/posts?page=${nextPage}&limit=${postsPerPage}${categoryQuery}`)
             const result = await response.json()
             
             if (response.ok) {
@@ -80,13 +90,6 @@ export default function BlogPageClient({
     const heroImage = landingPageData?.images?.find((img) => 
         img.slotName === 'blog-hero' || img.category === 'blog'
     )?.imageUrl || '/images/image-1.jpg'
-    
-    // Get categories from post tags (dynamic) or use default
-    const allTags = posts.flatMap((post) => post.tags || [])
-    const uniqueCategories = ['All', ...Array.from(new Set(allTags)).slice(0, 6)]
-    const categories = uniqueCategories.length > 1 ? uniqueCategories : [
-        'All', 'Restoration', 'Water Damage', 'Fire Damage', 'Mold', 'Cleaning', 'Tips'
-    ]
     
     // Use database business description or default
     const pageTitle = landingPageData?.businessName 
@@ -140,19 +143,34 @@ export default function BlogPageClient({
             <section className="py-8 border-b border-gray-100">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-wrap items-center justify-center gap-3">
-                        {categories.map((category, index) => (
-                            <button
-                                key={index}
-                                className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                                    index === 0
-                                        ? 'text-white shadow-sm'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                }`}
-                                style={index === 0 ? { backgroundColor: primaryColor } : undefined}
-                            >
-                                {category}
-                            </button>
-                        ))}
+                        <Link
+                            href="/blog"
+                            className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                                !activeCategory
+                                    ? 'text-white shadow-sm'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                            style={!activeCategory ? { backgroundColor: primaryColor } : undefined}
+                        >
+                            All
+                        </Link>
+                        {categories.map((category) => {
+                            const selected = activeCategory === category.slug
+                            return (
+                                <Link
+                                    key={category.slug}
+                                    href={`/blog?category=${category.slug}`}
+                                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                                        selected
+                                            ? 'text-white shadow-sm'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                    style={selected ? { backgroundColor: primaryColor } : undefined}
+                                >
+                                    {category.name}
+                                </Link>
+                            )
+                        })}
                     </div>
                 </div>
             </section>
@@ -161,7 +179,11 @@ export default function BlogPageClient({
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
                 {posts.length === 0 ? (
                     <div className="text-center py-20">
-                        <p className="text-gray-500 text-lg">No blog posts available yet. Check back soon!</p>
+                        <p className="text-gray-500 text-lg">
+                            {activeCategory
+                                ? 'No posts in this category yet.'
+                                : 'No blog posts available yet. Check back soon!'}
+                        </p>
                     </div>
                 ) : (
                     <>

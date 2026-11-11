@@ -17,6 +17,8 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
     const [newCategoryName, setNewCategoryName] = useState('')
     const [newCategoryDescription, setNewCategoryDescription] = useState('')
     const [isCreating, setIsCreating] = useState(false)
+    const [creating, setCreating] = useState(false)
+    const [createError, setCreateError] = useState('')
     const [deletingCategory, setDeletingCategory] = useState<string | null>(null)
 
     useEffect(() => {
@@ -87,14 +89,24 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
     }
 
     const handleCreateCategory = async () => {
-        if (!newCategoryName.trim()) return
+        if (!newCategoryName.trim() || creating) return
 
-        const result = await createCategoryClient(newCategoryName.trim(), newCategoryDescription.trim() || undefined)
-        if (result) {
+        setCreating(true)
+        setCreateError('')
+        try {
+            const result = await createCategoryClient(newCategoryName.trim(), newCategoryDescription.trim() || undefined)
+            if (!result) {
+                setCreateError('Could not create that category.')
+                return
+            }
             setNewCategoryName('')
             setNewCategoryDescription('')
             setIsCreating(false)
-            fetchCategories()
+            await fetchCategories()
+        } catch (error) {
+            setCreateError(error instanceof Error ? error.message : 'Could not create that category.')
+        } finally {
+            setCreating(false)
         }
     }
 
@@ -126,6 +138,7 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
                             >
                                 {category.name}
                                 <button
+                                    type="button"
                                     onClick={() => removeCategory(category.id)}
                                     className="w-4 h-4 flex items-center justify-center rounded-full bg-blue-200 hover:bg-blue-300 text-blue-600 hover:text-blue-800 transition-all duration-200"
                                     title={`Remove ${category.name} category`}
@@ -138,6 +151,7 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
                     
                     {selectedCategories.length > 1 && (
                         <button
+                            type="button"
                             onClick={() => onCategoriesChange([])}
                             className="text-xs text-red-600 hover:text-red-700 transition-colors underline"
                         >
@@ -165,6 +179,7 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
                                     }`}
                                 >
                                     <button
+                                        type="button"
                                         onClick={() => handleCategoryToggle(category)}
                                         disabled={isSelected || isDeleting}
                                         className="flex-1 text-left disabled:cursor-not-allowed"
@@ -173,6 +188,7 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
                                     </button>
                                     {!isSelected && (
                                         <button
+                                            type="button"
                                             onClick={() => handleDeleteCategory(category.id, category.name)}
                                             disabled={isDeleting}
                                             className="ml-2 w-6 h-6 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 text-red-600 hover:text-red-800 transition-all duration-200 disabled:opacity-50"
@@ -220,20 +236,26 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
                                     rows={2}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
+                                {createError && (
+                                    <p className="text-sm text-red-600">{createError}</p>
+                                )}
                                 <div className="flex gap-2">
                                     <button
+                                        type="button"
                                         onClick={handleCreateCategory}
-                                        disabled={!newCategoryName.trim()}
+                                        disabled={!newCategoryName.trim() || creating}
                                         className="flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     >
                                         <FaSave className="text-sm" />
-                                        Create
+                                        {creating ? 'Creating...' : 'Create'}
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={() => {
                                             setIsCreating(false)
                                             setNewCategoryName('')
                                             setNewCategoryDescription('')
+                                            setCreateError('')
                                         }}
                                         className="flex items-center gap-2 px-3 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors"
                                     >
@@ -245,6 +267,7 @@ export default function CategoryField({ selectedCategories, onCategoriesChange, 
                         </div>
                     ) : (
                         <button
+                            type="button"
                             onClick={() => setIsCreating(true)}
                             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                         >

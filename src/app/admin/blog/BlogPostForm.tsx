@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import RichTextEditor from '@/components/RichTextEditor'
 import CategoryField from '@/components/admin/CategoryField'
 import { createClient } from '@/lib/supabase/client'
 import { generateSlug } from '@/lib/utils'
 import { BlogPost, BlogCategory } from '@/types/blog'
-import { FaSave, FaArrowLeft } from 'react-icons/fa'
+import { FaArrowLeft, FaClock, FaUpload } from 'react-icons/fa'
 import Link from 'next/link'
 
 interface BlogPostFormProps {
@@ -23,13 +23,66 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
     const [metaTitle, setMetaTitle] = useState(post?.meta_title || '')
     const [metaDescription, setMetaDescription] = useState(post?.meta_description || '')
     const [tags, setTags] = useState(post?.tags?.join(', ') || '')
-    const [published, setPublished] = useState(post?.published || false)
-    const [loading, setLoading] = useState(false)
+    const [publishAt, setPublishAt] = useState(() =>
+        post?.published
+            ? toDatetimeLocalValue(post.published_at) || toDatetimeLocalValue(new Date().toISOString())
+            : ''
+    )
+    const [saving, setSaving] = useState<'now' | 'schedule' | null>(null)
     const [autoSlug, setAutoSlug] = useState(!post)
     const [currentPostId, setCurrentPostId] = useState<string | null>(post?.id || null)
     const [selectedCategories, setSelectedCategories] = useState<BlogCategory[]>([])
+    const [uploadingImage, setUploadingImage] = useState(false)
+    const [imageError, setImageError] = useState('')
+    const fileInputRef = useRef<HTMLInputElement>(null)
 
     const router = useRouter()
+
+    const handleImageUpload = async (file: File) => {
+        setImageError('')
+
+        if (!file.type.startsWith('image/')) {
+            setImageError('Choose an image file (JPG, PNG, WEBP, or GIF).')
+            return
+        }
+
+        if (file.size > 8 * 1024 * 1024) {
+            setImageError('Image must be 8 MB or smaller.')
+            return
+        }
+
+        setUploadingImage(true)
+
+        try {
+            const imageFile = await prepareFeaturedImage(file)
+            const supabase = createClient()
+            const ext = imageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+            const path = `featured/${crypto.randomUUID()}.${ext}`
+
+            const { error } = await supabase.storage.from('blog-images').upload(path, imageFile, {
+                cacheControl: '3600',
+                contentType: imageFile.type,
+                upsert: false,
+            })
+
+            if (error) {
+                const missingBucket = /bucket not found/i.test(error.message)
+                setImageError(
+                    missingBucket
+                        ? 'Image storage is not set up yet. Run database/blog-images-storage.sql in the Supabase SQL editor, then try again.'
+                        : 'Upload failed: ' + error.message
+                )
+                return
+            }
+
+            const { data } = supabase.storage.from('blog-images').getPublicUrl(path)
+            setFeaturedImageUrl(data.publicUrl)
+        } catch {
+            setImageError('Could not read that image. Try a different file.')
+        } finally {
+            setUploadingImage(false)
+        }
+    }
 
     const handleTitleChange = (newTitle: string) => {
         setTitle(newTitle)
@@ -38,9 +91,12 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
         }
     }
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
-        setLoading(true)
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+        const action = submitter?.value === 'schedule' ? 'schedule' : submitter?.value === 'now' ? 'now' : null
+        if (!action) return
+        setSaving(action)
 
         console.log('=== SEO Debug Info ===')
         console.log('metaTitle state:', metaTitle)
@@ -52,13 +108,28 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
 
         if (!user) {
             alert('You must be logged in to create a post')
-            setLoading(false)
+            setSaving(null)
             return
         }
 
         // Calculate read time
         const wordCount = content.split(/\s+/).length
         const readTime = Math.ceil(wordCount / 200)
+
+        let publishedAt = new Date()
+        if (action === 'schedule') {
+            publishedAt = new Date(publishAt)
+            if (!publishAt || Number.isNaN(publishedAt.getTime())) {
+                alert('Pick a date and time, then click Schedule.')
+                setSaving(null)
+                return
+            }
+            if (publishedAt.getTime() <= Date.now()) {
+                alert('That time has already passed. Pick a future time, or click Post now.')
+                setSaving(null)
+                return
+            }
+        }
 
         const blogPostData = {
             title,
@@ -69,11 +140,11 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
             meta_title: metaTitle || null,
             meta_description: metaDescription || null,
             tags: tags ? tags.split(',').map(t => t.trim()) : null,
-            published,
+            published: true,
             read_time: readTime,
             author_id: user.id,
             author_name: user.email?.split('@')[0] || 'Admin',
-            published_at: published && !post?.published_at ? new Date().toISOString() : post?.published_at,
+            published_at: publishedAt.toISOString(),
         }
 
         console.log('blogPostData.meta_title:', blogPostData.meta_title)
@@ -161,17 +232,21 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
         if (error) {
             console.error('Database operation failed:', error)
             alert('Error saving post: ' + error.message)
-            setLoading(false)
+            setSaving(null)
         } else {
-            // Success - verify the operation worked
+            const when = publishedAt.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+            })
+            alert(action === 'schedule'
+                ? `Scheduled. This post will appear on the website at ${when}.`
+                : 'Posted. This post is on the website now.')
             if (post) {
-                // For editing, verify update was successful
-                console.log('Post update completed successfully')
-                alert('Post updated successfully! SEO Meta Title and all data saved.')
-                setLoading(false)
+                setSaving(null)
             } else {
-                // For new posts, redirect to blog list
-                console.log('New post created successfully')
                 router.push('/admin/blog')
                 router.refresh()
             }
@@ -179,7 +254,16 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm p-6 space-y-6">
+        <form
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => {
+                const tag = (e.target as HTMLElement).tagName
+                if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'BUTTON') {
+                    e.preventDefault()
+                }
+            }}
+            className="bg-white rounded-lg shadow-sm p-6 space-y-6"
+        >
             {/* Back Button */}
             <Link
                 href="/admin/blog"
@@ -254,8 +338,45 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
 
             {/* Featured Image */}
             <div>
-                <label htmlFor="featuredImage" className="block text-sm font-medium text-gray-700 mb-2">
-                    Featured Image URL
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Featured Image
+                </label>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) handleImageUpload(file)
+                        e.target.value = ''
+                    }}
+                />
+                <div className="flex flex-wrap items-center gap-3 mb-3">
+                    <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploadingImage}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <FaUpload />
+                        {uploadingImage ? 'Uploading...' : 'Upload from your computer'}
+                    </button>
+                    {featuredImageUrl && (
+                        <button
+                            type="button"
+                            onClick={() => setFeaturedImageUrl('')}
+                            className="px-3 py-2 text-sm text-red-600 hover:text-red-700"
+                        >
+                            Remove image
+                        </button>
+                    )}
+                </div>
+                {imageError && (
+                    <p className="text-sm text-red-600 mb-2">{imageError}</p>
+                )}
+                <label htmlFor="featuredImage" className="block text-xs font-medium text-gray-500 mb-2">
+                    Or paste an image URL
                 </label>
                 <input
                     id="featuredImage"
@@ -348,37 +469,83 @@ export default function BlogPostForm({ post }: BlogPostFormProps) {
                 </div>
             </div>
 
-            {/* Published Toggle */}
-            <div className="flex items-center gap-3 border-t pt-6">
-                <input
-                    id="published"
-                    type="checkbox"
-                    checked={published}
-                    onChange={(e) => setPublished(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-                <label htmlFor="published" className="text-sm font-medium text-gray-700">
-                    Publish this post (make it visible to the public)
-                </label>
-            </div>
+            <div className="border-t pt-6 space-y-4">
+                <div>
+                    <label htmlFor="publishAt" className="block text-sm font-medium text-gray-700 mb-2">
+                        Schedule date and time
+                    </label>
+                    <input
+                        id="publishAt"
+                        type="datetime-local"
+                        value={publishAt}
+                        onChange={(e) => setPublishAt(e.target.value)}
+                        className="w-full max-w-sm px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
+                    />
+                    <p className="mt-2 text-sm text-gray-500">
+                        Pick a future time, then click Schedule. The post goes on the website by itself. Post now skips the date and publishes immediately.
+                    </p>
+                </div>
 
-            {/* Submit Button */}
-            <div className="flex gap-3 pt-4">
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                    <FaSave />
-                    {loading ? 'Saving...' : post ? 'Update Post' : 'Create Post'}
-                </button>
-                <Link
-                    href="/admin/blog"
-                    className="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-lg transition"
-                >
-                    Cancel
-                </Link>
+                <div className="flex flex-wrap gap-3">
+                    <button
+                        type="submit"
+                        name="publishAction"
+                        value="now"
+                        disabled={saving !== null}
+                        className="flex-1 min-w-[10rem] bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {saving === 'now' ? 'Posting...' : 'Post now'}
+                    </button>
+                    <button
+                        type="submit"
+                        name="publishAction"
+                        value="schedule"
+                        disabled={saving !== null}
+                        className="flex-1 min-w-[10rem] bg-white hover:bg-blue-50 text-blue-700 font-semibold py-3 px-6 rounded-lg border border-blue-600 transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+                    >
+                        <FaClock />
+                        {saving === 'schedule' ? 'Scheduling...' : 'Schedule'}
+                    </button>
+                    <Link
+                        href="/admin/blog"
+                        className="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-lg transition"
+                    >
+                        Cancel
+                    </Link>
+                </div>
             </div>
         </form>
     )
+}
+
+function toDatetimeLocalValue(iso?: string | null): string {
+    if (!iso) return ''
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ''
+    const pad = (value: number) => String(value).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+async function prepareFeaturedImage(file: File): Promise<File> {
+    if (file.type === 'image/gif' || file.size < 700_000) return file
+
+    const bitmap = await createImageBitmap(file)
+    const maxEdge = 1600
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return file
+
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/jpeg', 0.82)
+    })
+    if (!blob) return file
+
+    const name = file.name.replace(/\.[^.]+$/, '') || 'featured'
+    return new File([blob], `${name}.jpg`, { type: 'image/jpeg' })
 }

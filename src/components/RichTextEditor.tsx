@@ -18,7 +18,10 @@ import { TextStyle } from '@tiptap/extension-text-style'
 import { Color } from '@tiptap/extension-color'
 import { HorizontalRule } from '@tiptap/extension-horizontal-rule'
 import { Placeholder } from '@tiptap/extension-placeholder'
+import { MarkdownHeading } from '@/lib/tiptap-markdown-heading'
+import { NodeSelection } from '@tiptap/pm/state'
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { createClient } from '@/lib/supabase/client'
 import {
     FaBold,
     FaItalic,
@@ -58,6 +61,9 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
     const [withHeaderRow, setWithHeaderRow] = useState(true)
     const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null)
     const isUpdatingRef = useRef(false)
+    const imageInputRef = useRef<HTMLInputElement>(null)
+    const [uploadingImage, setUploadingImage] = useState(false)
+    const [imageError, setImageError] = useState('')
 
     const debouncedOnChange = useCallback((newContent: string) => {
         if (debounceTimeoutRef.current) {
@@ -120,6 +126,7 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
             Placeholder.configure({
                 placeholder: placeholder || 'Start writing...',
             }),
+            MarkdownHeading,
             Table.configure({
                 resizable: true,
             }),
@@ -146,7 +153,7 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
         immediatelyRender: false,
         editorProps: {
             attributes: {
-                class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none focus:outline-none min-h-[400px] p-4 [&_table]:border-collapse [&_table]:w-full [&_th]:border [&_th]:border-black [&_th]:px-4 [&_th]:py-2 [&_th]:bg-gray-50 [&_td]:border [&_td]:border-black [&_td]:px-4 [&_td]:py-2',
+                class: 'article-content prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none focus:outline-none min-h-[400px] p-4 [&_table]:border-collapse [&_table]:w-full [&_th]:border [&_th]:border-black [&_th]:px-4 [&_th]:py-2 [&_th]:bg-gray-50 [&_td]:border [&_td]:border-black [&_td]:px-4 [&_td]:py-2',
                 style: 'color: black; --tw-prose-body: black; --tw-prose-headings: black; --tw-prose-lead: black; --tw-prose-links: black; --tw-prose-bold: black; --tw-prose-counters: black; --tw-prose-bullets: black; --tw-prose-hr: black; --tw-prose-quotes: black; --tw-prose-quote-borders: black; --tw-prose-captions: black; --tw-prose-code: black; --tw-prose-pre-code: black; --tw-prose-pre-bg: #f5f5f5; --tw-prose-th-borders: black; --tw-prose-td-borders: black;',
             },
         },
@@ -194,10 +201,83 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
     }
 
     const addImage = () => {
-        const url = window.prompt('Enter image URL:')
-        if (url) {
-            editor.chain().focus().setImage({ src: url }).run()
+        if (uploadingImage) return
+        imageInputRef.current?.click()
+    }
+
+    const handleImageFile = async (file: File) => {
+        setImageError('')
+
+        if (!file.type.startsWith('image/')) {
+            setImageError('Choose an image file (JPG, PNG, WEBP, or GIF).')
+            return
         }
+
+        if (file.size > 8 * 1024 * 1024) {
+            setImageError('Image must be 8 MB or smaller.')
+            return
+        }
+
+        setUploadingImage(true)
+
+        try {
+            const imageFile = await prepareContentImage(file)
+            const supabase = createClient()
+            const ext = imageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+            const path = `content/${crypto.randomUUID()}.${ext}`
+
+            const { error } = await supabase.storage.from('blog-images').upload(path, imageFile, {
+                cacheControl: '3600',
+                contentType: imageFile.type,
+                upsert: false,
+            })
+
+            if (error) {
+                const missingBucket = /bucket not found/i.test(error.message)
+                setImageError(
+                    missingBucket
+                        ? 'Image storage is not set up yet. Run database/blog-images-storage.sql in the Supabase SQL editor, then try again.'
+                        : 'Upload failed: ' + error.message
+                )
+                return
+            }
+
+            const { data } = supabase.storage.from('blog-images').getPublicUrl(path)
+            const alt = file.name.replace(/\.[^.]+$/, '')
+            editor.chain().focus().setImage({ src: data.publicUrl, alt }).run()
+        } catch {
+            setImageError('Could not read that image. Try a different file.')
+        } finally {
+            setUploadingImage(false)
+        }
+    }
+
+    const applyHeading = (level: 1 | 2 | 3 | 4 | 5 | 6) => {
+        editor.chain().focus().command(({ state, tr, dispatch }) => {
+            const headingType = state.schema.nodes.heading
+            const paragraphType = state.schema.nodes.paragraph
+            if (!headingType || !paragraphType) return false
+
+            const selectedNode = state.selection instanceof NodeSelection ? state.selection.node : null
+            const node = selectedNode?.isTextblock ? selectedNode : state.selection.$anchor.parent
+            const pos = selectedNode?.isTextblock ? state.selection.from : state.selection.$anchor.before()
+            if (!node.isTextblock) return false
+
+            const alreadyThisLevel = node.type === headingType && Number(node.attrs.level) === level
+            const nextAttrs: { level?: number; textAlign?: string } = {}
+            if (typeof node.attrs.textAlign === 'string' && node.attrs.textAlign) {
+                nextAttrs.textAlign = node.attrs.textAlign
+            }
+
+            if (alreadyThisLevel) {
+                if (dispatch) tr.setNodeMarkup(pos, paragraphType, nextAttrs)
+                return true
+            }
+
+            nextAttrs.level = level
+            if (dispatch) tr.setNodeMarkup(pos, headingType, nextAttrs)
+            return true
+        }).run()
     }
 
     const setLink = () => {
@@ -248,54 +328,18 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
                 <div className="w-px h-6 bg-gray-300 mx-1" />
 
                 {/* Headings */}
-                <button
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-                    className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level: 1 }) ? 'bg-gray-300' : ''}`}
-                    type="button"
-                    title="Heading 1"
-                >
-                    H1
-                </button>
-                <button
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-                    className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level: 2 }) ? 'bg-gray-300' : ''}`}
-                    type="button"
-                    title="Heading 2"
-                >
-                    H2
-                </button>
-                <button
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-                    className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level: 3 }) ? 'bg-gray-300' : ''}`}
-                    type="button"
-                    title="Heading 3"
-                >
-                    H3
-                </button>
-                <button
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
-                    className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level: 4 }) ? 'bg-gray-300' : ''}`}
-                    type="button"
-                    title="Heading 4"
-                >
-                    H4
-                </button>
-                <button
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 5 }).run()}
-                    className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level: 5 }) ? 'bg-gray-300' : ''}`}
-                    type="button"
-                    title="Heading 5"
-                >
-                    H5
-                </button>
-                <button
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 6 }).run()}
-                    className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level: 6 }) ? 'bg-gray-300' : ''}`}
-                    type="button"
-                    title="Heading 6"
-                >
-                    H6
-                </button>
+                {([1, 2, 3, 4, 5, 6] as const).map((level) => (
+                    <button
+                        key={level}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => applyHeading(level)}
+                        className={`text-gray-700 p-2 rounded hover:bg-gray-200 font-bold ${editor.isActive('heading', { level }) ? 'bg-gray-300' : ''}`}
+                        type="button"
+                        title={`Heading ${level}`}
+                    >
+                        H{level}
+                    </button>
+                ))}
 
                 <div className="w-px h-6 bg-gray-300 mx-1" />
 
@@ -408,11 +452,23 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
                 <div className="w-px h-6 bg-gray-300 mx-1" />
 
                 {/* Media */}
+                <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) handleImageFile(file)
+                        e.target.value = ''
+                    }}
+                />
                 <button
                     onClick={addImage}
-                    className="text-gray-700 p-2 rounded hover:bg-gray-200"
+                    disabled={uploadingImage}
+                    className="text-gray-700 p-2 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     type="button"
-                    title="Add Image"
+                    title={uploadingImage ? 'Uploading image...' : 'Upload image'}
                 >
                     <FaImage />
                 </button>
@@ -445,6 +501,17 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
                     <FaRedo />
                 </button>
             </div>
+
+            {uploadingImage && (
+                <p className="px-3 py-2 text-sm text-gray-600 bg-gray-50 border-b border-gray-200">
+                    Uploading image...
+                </p>
+            )}
+            {imageError && (
+                <p className="px-3 py-2 text-sm text-red-600 bg-red-50 border-b border-red-100">
+                    {imageError}
+                </p>
+            )}
 
             {/* Editor Content */}
             <EditorContent editor={editor} />
@@ -553,4 +620,28 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
             )}
         </div>
     )
+}
+
+async function prepareContentImage(file: File): Promise<File> {
+    if (file.type === 'image/gif' || file.size < 700_000) return file
+
+    const bitmap = await createImageBitmap(file)
+    const maxEdge = 1600
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return file
+
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/jpeg', 0.82)
+    })
+    if (!blob) return file
+
+    const name = file.name.replace(/\.[^.]+$/, '') || 'image'
+    return new File([blob], `${name}.jpg`, { type: 'image/jpeg' })
 }

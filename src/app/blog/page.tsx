@@ -1,4 +1,4 @@
-import { getPublishedBlogPostsPaginated } from '@/lib/blog'
+import { getAllCategories, getPublishedBlogPostsPaginated, getPublishedPostsByCategoryPaginated } from '@/lib/blog'
 import { Metadata } from 'next'
 import { createPageMetadata } from "@/lib/seo";
 import BlogPageClient from './BlogPageClient'
@@ -13,20 +13,31 @@ export const metadata: Metadata = createPageMetadata({
 
 export const revalidate = 60 // Revalidate every 60 seconds
 
-export default async function BlogPage() {
-    // Fetch initial blog posts
-    const { posts, totalPages } = await getPublishedBlogPostsPaginated(1, 6)
+export default async function BlogPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ category?: string }>
+}) {
+    const { category } = await searchParams
+    const categories = await getAllCategories()
+    const activeCategory = categories.find((item) => item.slug === category) || null
 
-    // Fetch landing page data
+    const { posts, totalPages } = activeCategory
+        ? await getPublishedPostsByCategoryPaginated(activeCategory.slug, 1, 6)
+        : await getPublishedBlogPostsPaginated(1, 6)
+
     const templateId = process.env.NEXT_PUBLIC_TEMPLATE_ID
     const id = process.env.NEXT_PUBLIC_ID
     const landingPageData = templateId && id ? await fetchLandingPageForSSG(templateId, id) : null
 
     return (
-        <BlogPageClient 
+        <BlogPageClient
+            key={activeCategory?.slug || 'all'}
             initialPosts={posts}
             initialTotalPages={totalPages}
             landingPageData={landingPageData}
+            categories={categories.map((item) => ({ name: item.name, slug: item.slug }))}
+            activeCategory={activeCategory?.slug || null}
         />
     )
 }

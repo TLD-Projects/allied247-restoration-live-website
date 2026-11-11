@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BlogPost } from '@/types/blog'
+import { BlogPost, blogPostVisibility } from '@/types/blog'
 import { createClient } from '@/lib/supabase/client'
 import { FaPlus, FaEdit, FaTrash, FaEye, FaFileAlt, FaCalendar, FaTag } from 'react-icons/fa'
 import Link from 'next/link'
@@ -207,17 +207,19 @@ export default function BlogManagementClient({ initialPosts, user, themeData }: 
                                                     </h3>
                                                     
                                                     {/* Meta Info */}
-                                                    <div className="flex items-center gap-4 text-sm text-gray-500">
+                                                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
                                                         <div className="flex items-center gap-1">
                                                             <FaCalendar className="text-xs" />
                                                             <span>
                                                                 {post.published_at
-                                                                    ? new Date(post.published_at).toLocaleDateString('en-US', {
+                                                                    ? new Date(post.published_at).toLocaleString('en-US', {
                                                                         month: 'short',
                                                                         day: 'numeric',
                                                                         year: 'numeric',
+                                                                        hour: 'numeric',
+                                                                        minute: '2-digit',
                                                                     })
-                                                                    : 'Not published'}
+                                                                    : 'Not scheduled'}
                                                             </span>
                                                         </div>
                                                         {post.tags && post.tags[0] && (
@@ -226,21 +228,13 @@ export default function BlogManagementClient({ initialPosts, user, themeData }: 
                                                                 <span>{post.tags[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span
-                                                            className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                                                post.published
-                                                                    ? 'bg-green-100 text-green-800'
-                                                                    : 'bg-yellow-100 text-yellow-800'
-                                                            }`}
-                                                        >
-                                                            {post.published ? 'Published' : 'Draft'}
-                                                        </span>
+                                                        <PostStatusBadge post={post} />
                                                     </div>
                                                 </div>
                                                 
                                                 {/* Actions */}
                                                 <div className="flex gap-2 ml-4">
-                                                    {post.published && (
+                                                    {blogPostVisibility(post) === 'published' && (
                                                         <Link
                                                             href={`/blog/${post.slug}`}
                                                             className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-all"
@@ -287,5 +281,25 @@ export default function BlogManagementClient({ initialPosts, user, themeData }: 
                 </section>
             </main>
         </>
+    )
+}
+
+function PostStatusBadge({ post }: { post: Pick<BlogPost, 'published' | 'published_at'> }) {
+    const visibility = blogPostVisibility(post)
+    const styles = {
+        draft: 'bg-yellow-100 text-yellow-800',
+        scheduled: 'bg-blue-100 text-blue-800',
+        published: 'bg-green-100 text-green-800',
+    }
+    const labels = {
+        draft: 'Draft',
+        scheduled: 'Scheduled',
+        published: 'Published',
+    }
+
+    return (
+        <span className={`px-2 py-1 text-xs font-medium rounded-full ${styles[visibility]}`}>
+            {labels[visibility]}
+        </span>
     )
 }
