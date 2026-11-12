@@ -12,7 +12,7 @@ interface BlogPost {
     slug: string
     excerpt: string
     featured_image_url?: string
-    published_at?: string
+    published_at?: string | null
     read_time?: number
     tags?: string[]
 }
