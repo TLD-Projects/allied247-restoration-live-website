@@ -1,35 +1,52 @@
-version: '3.8'
-
 services:
-  # Next.js Application - Production Optimized
   web:
     build:
       context: .
       dockerfile: Dockerfile
-      target: runner
-    image: template001:latest
-    container_name: template001-web
+      target: run
+      args:
+        NEXT_PUBLIC_TEMPLATE_ID: ${NEXT_PUBLIC_TEMPLATE_ID:-}
+        NEXT_PUBLIC_ID: ${NEXT_PUBLIC_ID:-}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+    container_name: allied247-restoration-web
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     environment:
-      - NODE_ENV=production
-      - NEXT_TELEMETRY_DISABLED=1
-      # Set your external database URL in .env.local
-      - NEXT_PUBLIC_TEMPLATE_ID=premium-corporate-template
-      - NEXT_PUBLIC_ID=c0f6f1c7-82d2-4410-92ab-26d6071d5c3c
-      - NEXT_PUBLIC_API_URL=http://localhost:3000
-    volumes:
-      - ./.env.local:/app/.env.local:ro
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      DATABASE_URL: ${DATABASE_URL:-}
+      REVALIDATION_SECRET: ${REVALIDATION_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
+      TO_EMAIL: ${TO_EMAIL:-}
+      CONTACT_FROM_EMAIL: ${CONTACT_FROM_EMAIL:-}
+      FROM_EMAIL: ${FROM_EMAIL:-}
+      FROM_NAME: ${FROM_NAME:-}
+      NEXT_PUBLIC_TEMPLATE_ID: ${NEXT_PUBLIC_TEMPLATE_ID:-}
+      NEXT_PUBLIC_ID: ${NEXT_PUBLIC_ID:-}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))",
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-        reservations:
-          memory: 256M
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: proxy

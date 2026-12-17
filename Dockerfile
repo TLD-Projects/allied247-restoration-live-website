@@ -1,61 +1,49 @@
-# Use Node.js 20 Alpine as base image for smaller size
-FROM node:20-alpine AS base
-
-# Install dependencies only when needed
-FROM base AS deps
+FROM node:22-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Copy package files
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN corepack enable && corepack prepare pnpm@10.14.0 --activate \
+  && pnpm install --frozen-lockfile
 
-# Install production dependencies only
-RUN corepack enable pnpm && \
-    pnpm i --frozen-lockfile --prod && \
-    pnpm store prune
-
-# Build stage with dev dependencies
-FROM base AS builder
+FROM node:22-alpine AS build
 WORKDIR /app
 
-# Copy package files and install all dependencies for build
-COPY package.json pnpm-lock.yaml* ./
-RUN corepack enable pnpm && pnpm i --frozen-lockfile
+RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
 
-# Copy source code
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Disable telemetry for smaller build
-ENV NEXT_TELEMETRY_DISABLED 1
+ARG NEXT_PUBLIC_TEMPLATE_ID
+ARG NEXT_PUBLIC_ID
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-# Build the application
+ENV NEXT_PUBLIC_TEMPLATE_ID=$NEXT_PUBLIC_TEMPLATE_ID
+ENV NEXT_PUBLIC_ID=$NEXT_PUBLIC_ID
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_TELEMETRY_DISABLED=1
+
 RUN pnpm run build
 
-# Production image - ultra-minimal
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS run
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nextjs
 
-# Copy only necessary files from builder
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-# Create .next directory with correct permissions
-RUN mkdir -p .next && chown nextjs:nodejs .next
+COPY --from=build /app/public ./public
+COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 USER nextjs
 
 EXPOSE 3000
 
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
-# Use exec form for better signal handling
 CMD ["node", "server.js"]
